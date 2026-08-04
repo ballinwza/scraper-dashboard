@@ -1,0 +1,231 @@
+package mongodb
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/ballinwza/scraper-dashboard/be/internal/domain"
+	"github.com/ballinwza/scraper-dashboard/be/pkg/logger"
+	"go.uber.org/zap"
+
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
+)
+
+type mongoGenericRepository[T any] struct {
+	db *mongo.Database
+}
+
+// NewMongoGenericRepository สร้าง Repository อิสระสำหรับ Entity ใดๆ
+func NewMongoGenericRepository[T any](db *mongo.Database) domain.GenericRepository[T] {
+	return &mongoGenericRepository[T]{
+		db: db,
+	}
+}
+
+// 1. CREATE: บันทึก Struct หรือ Document ใดๆ ลง Collection ที่ระบุ
+func (r *mongoGenericRepository[T]) Create(ctx context.Context, collectionName string, entity *T) error {
+	coll := r.db.Collection(collectionName)
+
+	result, err := coll.InsertOne(ctx, entity)
+	if err != nil {
+		logger.Error(
+			"Failed to insert document into collection: "+collectionName,
+			zap.Error(err),
+		)
+		return domain.ErrDatabase
+	}
+
+	logger.Info("Successfully inserted document with ID: " + result.InsertedID.(primitive.ObjectID).Hex())
+	return nil
+}
+
+// Implement CreateMany สำหรับบันทึกแบบ List
+func (r *mongoGenericRepository[T]) CreateMany(ctx context.Context, collectionName string, entities []T) error {
+	if len(entities) == 0 {
+		return nil
+	}
+
+	// แปลง []T ให้เป็น []interface{} เนื่องจาก InsertMany ของ Mongo Driver รับ []interface{}
+	documents := make([]interface{}, len(entities))
+	for i, entity := range entities {
+		documents[i] = entity
+	}
+
+	collection := r.db.Collection(collectionName)
+	_, err := collection.InsertMany(ctx, documents)
+	if err != nil {
+		logger.Error(
+			"Failed to insert many document into collection: "+collectionName,
+			zap.Error(err),
+		)
+		return err
+	}
+
+	return nil
+}
+
+// 2. GET BY ID: ดึงข้อมูลตาม ID ใน Collection ที่ระบุ
+func (r *mongoGenericRepository[T]) GetByID(ctx context.Context, collectionName string, id string) (*T, error) {
+	objID, err := primitive.ObjectIDFromHex(id)
+	if err != nil {
+		return nil, domain.ErrInvalidID
+	}
+
+	coll := r.db.Collection(collectionName)
+	filter := bson.M{"_id": objID}
+
+	var result T
+	err = coll.FindOne(ctx, filter).Decode(&result)
+	if err != nil {
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			return nil, domain.ErrNotFound
+		}
+		logger.Error(
+			"Failed to find document into collection: "+collectionName,
+			zap.Error(err),
+		)
+		return nil, domain.ErrDatabase
+	}
+
+	return &result, nil
+}
+
+// 3. FIND: สอบถาม/ดึงข้อมูลแบบไดนามิก (ส่ง Filter อะไรก็ได้) พร้อม Pagination
+func (r *mongoGenericRepository[T]) Find(ctx context.Context, collectionName string, filter interface{}, limit, offset int64) ([]T, int64, error) {
+	coll := r.db.Collection(collectionName)
+
+	if filter == nil {
+		filter = bson.M{}
+	}
+
+	total, err := coll.CountDocuments(ctx, filter)
+	if err != nil {
+		logger.Error(
+			"Failed to count document into collection: "+collectionName,
+			zap.Error(err),
+		)
+		return nil, 0, domain.ErrDatabase
+	}
+
+	findOptions := options.Find()
+	if limit > 0 {
+		findOptions.SetLimit(limit)
+	}
+	if offset >= 0 {
+		findOptions.SetSkip(offset)
+	}
+
+	cursor, err := coll.Find(ctx, filter, findOptions)
+	if err != nil {
+		logger.Error(
+			"Failed to find document into collection: "+collectionName,
+			zap.Error(err),
+		)
+		return nil, 0, domain.ErrDatabase
+	}
+	defer cursor.Close(ctx)
+
+	var results []T
+	if err := cursor.All(ctx, &results); err != nil {
+		logger.Error(
+			"Failed to decode document into collection: "+collectionName,
+			zap.Error(err),
+		)
+		return nil, 0, domain.ErrDatabase
+	}
+
+	return results, total, nil
+}
+
+// 4. UPDATE: อัปเดตข้อมูลด้วย Filter ID และใส่ updateData (เช่น bson.M{"$set": ...})
+func (r *mongoGenericRepository[T]) Update(ctx context.Context, collectionName string, id string, updateData interface{}) error {
+	objID, err := primitive.ObjectIDFromHex(id)
+	if err != nil {
+		return domain.ErrInvalidID
+	}
+
+	coll := r.db.Collection(collectionName)
+	filter := bson.M{"_id": objID}
+
+	res, err := coll.UpdateOne(ctx, filter, updateData)
+	if err != nil {
+
+		logger.Error(
+			"Failed to update document into collection: "+collectionName,
+			zap.Error(err),
+		)
+		return domain.ErrDatabase
+	}
+
+	if res.MatchedCount == 0 {
+		return domain.ErrNotFound
+	}
+
+	logger.Info("Successfully updated document in collection: " + collectionName)
+	return nil
+}
+
+// 5. DELETE: ลบข้อมูลตาม ID ใน Collection ที่ระบุ
+func (r *mongoGenericRepository[T]) Delete(ctx context.Context, collectionName string, id string) error {
+	objID, err := primitive.ObjectIDFromHex(id)
+	if err != nil {
+		return domain.ErrInvalidID
+	}
+
+	coll := r.db.Collection(collectionName)
+	filter := bson.M{"_id": objID}
+
+	res, err := coll.DeleteOne(ctx, filter)
+	if err != nil {
+		logger.Error(
+			"Failed to delete document into collection: "+collectionName,
+			zap.Error(err),
+		)
+		return domain.ErrDatabase
+	}
+
+	if res.DeletedCount == 0 {
+		return domain.ErrNotFound
+	}
+
+	logger.Info("Successfully deleted document from collection: " + collectionName)
+	return nil
+}
+
+// Implement BulkUpsert สำหรับ Upsert ข้อมูลทีละหลายรายการด้วย BulkWrite
+func (r *mongoGenericRepository[T]) BulkUpsert(ctx context.Context, collectionName string, models []domain.BulkUpsertModel) error {
+	if len(models) == 0 {
+		return nil
+	}
+
+	writes := make([]mongo.WriteModel, len(models))
+
+	for i, m := range models {
+		model := mongo.NewUpdateOneModel().
+			SetFilter(m.Filter).
+			SetUpdate(m.Update).
+			SetUpsert(true)
+
+		writes[i] = model
+	}
+
+	coll := r.db.Collection(collectionName)
+
+	res, err := coll.BulkWrite(ctx, writes)
+	if err != nil {
+		logger.Error(
+			"Failed to BulkUpsert document for collection: "+collectionName,
+			zap.Error(err),
+		)
+		return domain.ErrDatabase
+	}
+
+	logger.Info(fmt.Sprintf("BulkUpsert finished in %s. Inserted: %d, Modified: %d, Upserted: %d",
+		collectionName, res.InsertedCount, res.ModifiedCount, res.UpsertedCount))
+
+	return nil
+}
