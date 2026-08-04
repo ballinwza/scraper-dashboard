@@ -1,0 +1,80 @@
+basePath: /api/v1
+definitions:
+  handler.APIResponse:
+    properties:
+      data: {}
+      message:
+        example: Operation successful
+        type: string
+      status:
+        example: 200
+        type: integer
+    type: object
+  handler.ErrorResponse:
+    properties:
+      error:
+        example: Invalid request payload
+        type: string
+    type: object
+  handler.TriggerScraperRealEstateRequest:
+    properties:
+      max_page:
+        example: 1
+        type: integer
+      start_page:
+        example: 1
+        type: integer
+      target_url:
+        example: https://www.dotproperty.co.th/condos-for-rent/bangkok
+        type: string
+    required:
+    - target_url
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: API Service สำหรับจัดการข้อมูล Scraping และแสดงผลบน Dashboard
+  title: Scraper & Data Aggregator API
+  version: "1.0"
+paths:
+  /scraper/trigger:
+    post:
+      consumes:
+      - application/json
+      description: สั่งรันการขูดข้อมูลอสังหาริมทรัพย์แบบ Manual ทันทีโดยระบุ Target
+        ID
+      parameters:
+      - description: Target URL Payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.TriggerScraperRealEstateRequest'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Scraper job started
+          schema:
+            $ref: '#/definitions/handler.APIResponse'
+        "400":
+          description: Invalid request payload
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "422":
+          description: Validation error
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+        "500":
+          description: Failed to start scraper job
+          schema:
+            $ref: '#/definitions/handler.ErrorResponse'
+      summary: Trigger Scraper Job
+      tags:
+      - Scraper Controls
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
