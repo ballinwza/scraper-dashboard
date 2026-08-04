@@ -17,7 +17,7 @@ const docTemplate = `{
     "paths": {
         "/scraper/trigger": {
             "post": {
-                "description": "สั่งรันการขูดข้อมูลอสังหาริมทรัพย์แบบ Manual ทันทีโดยระบุ Target ID",
+                "description": "Scrapping Manualy by Target URL",
                 "consumes": [
                     "application/json"
                 ],
@@ -35,13 +35,13 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/handler.TriggerScraperRealEstateRequest"
+                            "$ref": "#/definitions/handler.TriggerScraperRentalEstateRequest"
                         }
                     }
                 ],
                 "responses": {
                     "202": {
-                        "description": "Scraper job started",
+                        "description": "Scraper job started successfully",
                         "schema": {
                             "$ref": "#/definitions/handler.APIResponse"
                         }
@@ -92,7 +92,7 @@ const docTemplate = `{
                 }
             }
         },
-        "handler.TriggerScraperRealEstateRequest": {
+        "handler.TriggerScraperRentalEstateRequest": {
             "type": "object",
             "required": [
                 "target_url"
@@ -108,7 +108,7 @@ const docTemplate = `{
                 },
                 "target_url": {
                     "type": "string",
-                    "example": "https://www.dotproperty.co.th/condos-for-rent/bangkok"
+                    "example": "https://www.dotproperty.co.th/en/condos-for-rent/bangkok"
                 }
             }
         }

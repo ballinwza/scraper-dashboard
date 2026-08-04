@@ -16,7 +16,7 @@ definitions:
         example: Invalid request payload
         type: string
     type: object
-  handler.TriggerScraperRealEstateRequest:
+  handler.TriggerScraperRentalEstateRequest:
     properties:
       max_page:
         example: 1
@@ -25,7 +25,7 @@ definitions:
         example: 1
         type: integer
       target_url:
-        example: https://www.dotproperty.co.th/condos-for-rent/bangkok
+        example: https://www.dotproperty.co.th/en/condos-for-rent/bangkok
         type: string
     required:
     - target_url
@@ -41,20 +41,19 @@ paths:
     post:
       consumes:
       - application/json
-      description: สั่งรันการขูดข้อมูลอสังหาริมทรัพย์แบบ Manual ทันทีโดยระบุ Target
-        ID
+      description: Scrapping Manualy by Target URL
       parameters:
       - description: Target URL Payload
         in: body
         name: request
         required: true
         schema:
-          $ref: '#/definitions/handler.TriggerScraperRealEstateRequest'
+          $ref: '#/definitions/handler.TriggerScraperRentalEstateRequest'
       produces:
       - application/json
       responses:
         "202":
-          description: Scraper job started
+          description: Scraper job started successfully
           schema:
             $ref: '#/definitions/handler.APIResponse'
         "400":
