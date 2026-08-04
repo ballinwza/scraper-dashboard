@@ -10,7 +10,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (u *RentalEstateUsecase) ScraperRentalEstate(ctx context.Context, targetURL string, startPage, maxPage int) error {
+func (u *rentalEstateUsecase) ScraperRentalEstate(ctx context.Context, targetURL string, startPage, maxPage int) error {
 	if startPage == 0 {
 		startPage = 1
 	}

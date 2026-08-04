@@ -8,7 +8,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func (u *RentalEstateUsecase) GetRentalEstateItem(ctx context.Context, id string) (*domain.RentalEstate, error) {
+func (u *rentalEstateUsecase) GetRentalEstateItem(ctx context.Context, id string) (*domain.RentalEstate, error) {
 	item, err := u.mongodbRepo.GetByID(ctx, collectionName, id)
 	if err != nil {
 		logger.Log.Error("Failed to GetRentalEstateItem by ID", zap.Error(err))

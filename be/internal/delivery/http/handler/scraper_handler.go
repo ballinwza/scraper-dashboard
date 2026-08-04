@@ -19,20 +19,20 @@ func NewScraperHandler(usecase usecase_rental_estate.IRentalEstateUsecase) *Scra
 	}
 }
 
-// TriggerScraper
+// ScraperRentalEstate
 // @Summary Trigger Scraper Job
 // @Description Scrapping Manualy by Target URL
 // @Tags Scraper Controls
 // @Accept json
 // @Produce json
-// @Param request body TriggerScraperRentalEstateRequest true "Target URL Payload"
-// @Success 202 {object} APIResponse "Scraper job started successfully"
-// @Failure 400 {object} ErrorResponse "Invalid request payload"
-// @Failure 422 {object} ErrorResponse "Validation error"
-// @Failure 500 {object} ErrorResponse "Failed to start scraper job"
-// @Router /scraper/trigger [post]
-func (h *ScraperHandler) TriggerScraper(c *gin.Context) {
-	var req TriggerScraperRentalEstateRequest
+// @Param request body triggerScraperRentalEstateRequest true "Target URL Payload"
+// @Success 202 {object} apiResponse "Scraper job started successfully"
+// @Failure 400 {object} errorResponse "Invalid request payload"
+// @Failure 422 {object} errorResponse "Validation error"
+// @Failure 500 {object} errorResponse "Failed to start scraper job"
+// @Router /scraper/rental-estate [post]
+func (h *ScraperHandler) ScraperRentalEstate(c *gin.Context) {
+	var req triggerScraperRentalEstateRequest
 	var validator = validator.New()
 
 	if err := c.ShouldBindJSON(&req); err != nil {

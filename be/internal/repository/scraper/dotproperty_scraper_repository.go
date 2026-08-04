@@ -128,7 +128,7 @@ func (s *DotpropertyScraperRepository) ScrapeMainPage(targetURL string, startPag
 				DatePosted:   listing.DatePosted,
 				PropertyType: listing.About.Category,
 				Price:        priceVal,
-				Address:      locationStr,
+				Location:     locationStr,
 				Bedrooms:     listing.About.NumberOfBedrooms,
 				Bathrooms:    baths,
 				AreaSqM:      area,

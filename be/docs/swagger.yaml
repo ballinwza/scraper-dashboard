@@ -1,6 +1,43 @@
 basePath: /api/v1
 definitions:
-  handler.APIResponse:
+  domain.RentalEstate:
+    properties:
+      area_sqm:
+        type: number
+      bathrooms:
+        type: integer
+      bedrooms:
+        type: integer
+      created_at:
+        type: string
+      date_posted:
+        type: string
+      description:
+        type: string
+      formal_name:
+        type: string
+      id:
+        type: string
+      image_url:
+        type: string
+      latitude:
+        type: number
+      location:
+        type: string
+      longitude:
+        type: number
+      price:
+        type: number
+      property_type:
+        type: string
+      source_url:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  handler.apiResponse:
     properties:
       data: {}
       message:
@@ -10,13 +47,80 @@ definitions:
         example: 200
         type: integer
     type: object
-  handler.ErrorResponse:
+  handler.errorResponse:
     properties:
       error:
         example: Invalid request payload
         type: string
     type: object
-  handler.TriggerScraperRentalEstateRequest:
+  handler.rentalEstatePaginatedResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/domain.RentalEstate'
+        type: array
+      pagination:
+        $ref: '#/definitions/handler.rentalEstatePaginationMetaResponse'
+    type: object
+  handler.rentalEstatePaginationMetaResponse:
+    properties:
+      current_page:
+        example: 1
+        type: integer
+      has_next:
+        example: true
+        type: boolean
+      has_prev:
+        example: false
+        type: boolean
+      limit:
+        example: 10
+        type: integer
+      total_items:
+        example: 100
+        type: integer
+      total_pages:
+        example: 10
+        type: integer
+    type: object
+  handler.rentalEstateResponse:
+    properties:
+      area_sqm:
+        type: number
+      bathrooms:
+        type: integer
+      bedrooms:
+        type: integer
+      created_at:
+        type: string
+      date_posted:
+        type: string
+      description:
+        type: string
+      formal_name:
+        type: string
+      id:
+        type: string
+      image_url:
+        type: string
+      latitude:
+        type: number
+      location:
+        type: string
+      longitude:
+        type: number
+      price:
+        type: number
+      property_type:
+        type: string
+      source_url:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  handler.triggerScraperRentalEstateRequest:
     properties:
       max_page:
         example: 1
@@ -37,7 +141,138 @@ info:
   title: Scraper & Data Aggregator API
   version: "1.0"
 paths:
-  /scraper/trigger:
+  /rental/estate/{id}:
+    delete:
+      parameters:
+      - description: Estate ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+      summary: ลบรายการอสังหาริมทรัพย์ที่ไม่อัปเดตหรือซ้ำซ้อน
+      tags:
+      - Rental Estates
+    get:
+      parameters:
+      - description: Estate ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.rentalEstateResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+      summary: ดึงรายละเอียดเชิงลึกของอสังหาริมทรัพย์รายชิ้น
+      tags:
+      - Rental Estates
+  /rental/estates:
+    get:
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Limit per page
+        in: query
+        name: limit
+        type: integer
+      - description: Search keyword
+        in: query
+        name: search
+        type: string
+      - description: Minimum price
+        in: query
+        name: min_price
+        type: number
+      - description: Maximum price
+        in: query
+        name: max_price
+        type: number
+      - description: Sort field
+        in: query
+        name: sort_by
+        type: string
+      - description: Sort order (asc/desc)
+        in: query
+        name: order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.rentalEstatePaginatedResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+      summary: ดึงรายการข้อมูลอสังหาฯ (Pagination, Filtering, Sorting)
+      tags:
+      - Rental Estates
+  /rental/estates/export:
+    get:
+      parameters:
+      - description: Search keyword
+        in: query
+        name: search
+        type: string
+      - description: Minimum price
+        in: query
+        name: min_price
+        type: number
+      - description: Maximum price
+        in: query
+        name: max_price
+        type: number
+      produces:
+      - text/csv
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+      summary: ส่งออกข้อมูลอสังหาฯ ที่เลือกหรือค้นหาออกมาเป็นไฟล์ CSV
+      tags:
+      - Rental Estates
+  /scraper/rental-estate:
     post:
       consumes:
       - application/json
@@ -48,26 +283,26 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/handler.TriggerScraperRentalEstateRequest'
+          $ref: '#/definitions/handler.triggerScraperRentalEstateRequest'
       produces:
       - application/json
       responses:
         "202":
           description: Scraper job started successfully
           schema:
-            $ref: '#/definitions/handler.APIResponse'
+            $ref: '#/definitions/handler.apiResponse'
         "400":
           description: Invalid request payload
           schema:
-            $ref: '#/definitions/handler.ErrorResponse'
+            $ref: '#/definitions/handler.errorResponse'
         "422":
           description: Validation error
           schema:
-            $ref: '#/definitions/handler.ErrorResponse'
+            $ref: '#/definitions/handler.errorResponse'
         "500":
           description: Failed to start scraper job
           schema:
-            $ref: '#/definitions/handler.ErrorResponse'
+            $ref: '#/definitions/handler.errorResponse'
       summary: Trigger Scraper Job
       tags:
       - Scraper Controls

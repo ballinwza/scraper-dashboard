@@ -68,13 +68,16 @@ func main() {
 	scraperRealEstateRepo := scraper.NewDotpropertyScraperRepository()
 
 	// Usecases
-	scraperRealEstateUsecase := usecase_rental_estate.NewScraperRentalEstateUsecase(scraperRealEstateRepo, mongoRealEstateRepo)
+	// scraperRentalEstateUsecase := usecase_rental_estate.NewScraperRentalEstateUsecase(scraperRealEstateRepo, mongoRealEstateRepo)
+	rentalEstateUsecase := usecase_rental_estate.NewScraperRentalEstateUsecase(scraperRealEstateRepo, mongoRealEstateRepo)
 
 	// Handlers
-	rentalHandler := handler.NewScraperHandler(scraperRealEstateUsecase)
+	scraperHandler := handler.NewScraperHandler(rentalEstateUsecase)
+	rentalHandler := handler.NewRentalEstateHandler(rentalEstateUsecase)
 
 	// # Initialize Router
 	r := http.SetupRouter(
+		scraperHandler,
 		rentalHandler,
 	)
 

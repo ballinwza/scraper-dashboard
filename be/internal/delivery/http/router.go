@@ -10,6 +10,7 @@ import (
 
 func SetupRouter(
 	scraperHandler *handler.ScraperHandler,
+	rentalEstateHandler *handler.RentalEstateHandler,
 ) *gin.Engine {
 	r := gin.Default()
 
@@ -24,13 +25,16 @@ func SetupRouter(
 	{
 		scraperGroup := api.Group("/scraper")
 		{
-			scraperGroup.POST("/rental/trigger", scraperHandler.TriggerScraper)
+			scraperGroup.POST("/rental-estate", scraperHandler.ScraperRentalEstate)
 		}
 
-		// rentalEstateGroup := api.Group("/rental")
-		// {
-		// 	// rentalEstateGroup.
-		// }
+		rentalEstateGroup := api.Group("/rental")
+		{
+			rentalEstateGroup.GET("/estates", rentalEstateHandler.RentalEstates)
+			rentalEstateGroup.GET("/estates/export", rentalEstateHandler.RentalEstateExportCSV)
+			rentalEstateGroup.GET("/estate/:id", rentalEstateHandler.RentalEstateById)
+			rentalEstateGroup.DELETE("/estate/:id", rentalEstateHandler.DeleteRentalEstateById)
+		}
 	}
 
 	return r
