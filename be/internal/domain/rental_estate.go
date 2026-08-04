@@ -6,8 +6,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
-// ScrapedItem ตัวแทนของข้อมูล Real Estate Entity
-type RealEstateItem struct {
+type RentalEstate struct {
 	ID           primitive.ObjectID `json:"id,omitempty" bson:"_id,omitempty"`
 	Title        string             `json:"title" bson:"title"`
 	Description  string             `json:"description" bson:"description"`

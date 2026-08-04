@@ -23,7 +23,7 @@ import (
 
 // ScraperRepositoryInterface
 type IDotpropertyScraperRepository interface {
-	ScrapeMainPage(targetURL string, currentPage, maxPages int) ([]domain.RealEstateItem, error)
+	ScrapeMainPage(targetURL string, currentPage, maxPages int) ([]domain.RentalEstate, error)
 }
 
 type DotpropertyScraperRepository struct {
@@ -36,8 +36,8 @@ func NewDotpropertyScraperRepository() IDotpropertyScraperRepository {
 	}
 }
 
-func (s *DotpropertyScraperRepository) ScrapeMainPage(targetURL string, startPage, maxPages int) ([]domain.RealEstateItem, error) {
-	var items []domain.RealEstateItem
+func (s *DotpropertyScraperRepository) ScrapeMainPage(targetURL string, startPage, maxPages int) ([]domain.RentalEstate, error) {
+	var items []domain.RentalEstate
 	var mu sync.Mutex
 
 	c := colly.NewCollector(
@@ -121,7 +121,7 @@ func (s *DotpropertyScraperRepository) ScrapeMainPage(targetURL string, startPag
 				listing.About.NumberOfBedrooms = 1
 			}
 
-			item := domain.RealEstateItem{
+			item := domain.RentalEstate{
 				Title:        listing.Name,
 				FormalName:   listing.About.ContainedInPlace.Name,
 				Description:  listing.Description,

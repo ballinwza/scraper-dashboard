@@ -13,7 +13,7 @@ import (
 	"github.com/ballinwza/scraper-dashboard/be/internal/domain"
 	"github.com/ballinwza/scraper-dashboard/be/internal/repository/mongodb"
 	"github.com/ballinwza/scraper-dashboard/be/internal/repository/scraper"
-	"github.com/ballinwza/scraper-dashboard/be/internal/usecase"
+	usecase_rental_estate "github.com/ballinwza/scraper-dashboard/be/internal/usecase/rental_estate"
 	"github.com/ballinwza/scraper-dashboard/be/pkg/logger"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -64,11 +64,11 @@ func main() {
 	db := client.Database("scraper_dashboard")
 
 	// # Dependencies Injection setup
-	mongoRealEstateRepo := mongodb.NewMongoGenericRepository[domain.RealEstateItem](db)
+	mongoRealEstateRepo := mongodb.NewMongoGenericRepository[domain.RentalEstate](db)
 	scraperRealEstateRepo := scraper.NewDotpropertyScraperRepository()
 
 	// Usecases
-	scraperRealEstateUsecase := usecase.NewScraperRentalEstateUsecase(scraperRealEstateRepo, mongoRealEstateRepo)
+	scraperRealEstateUsecase := usecase_rental_estate.NewScraperRentalEstateUsecase(scraperRealEstateRepo, mongoRealEstateRepo)
 
 	// Handlers
 	rentalHandler := handler.NewScraperHandler(scraperRealEstateUsecase)

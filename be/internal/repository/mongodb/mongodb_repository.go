@@ -15,18 +15,27 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
+type IMongoDBGenericRepository[T any] interface {
+	Create(ctx context.Context, collectionName string, entity *T) error
+	CreateMany(ctx context.Context, collectionName string, entities []T) error
+	GetByID(ctx context.Context, collectionName string, id string) (*T, error)
+	Find(ctx context.Context, collectionName string, filter interface{}, limit, offset int64) ([]T, int64, error)
+	Update(ctx context.Context, collectionName string, id string, updateData interface{}) error
+	Delete(ctx context.Context, collectionName string, id string) error
+	BulkUpsert(ctx context.Context, collectionName string, models []domain.BulkUpsert) error
+}
+
 type mongoGenericRepository[T any] struct {
 	db *mongo.Database
 }
 
 // NewMongoGenericRepository สร้าง Repository อิสระสำหรับ Entity ใดๆ
-func NewMongoGenericRepository[T any](db *mongo.Database) domain.GenericRepository[T] {
+func NewMongoGenericRepository[T any](db *mongo.Database) IMongoDBGenericRepository[T] {
 	return &mongoGenericRepository[T]{
 		db: db,
 	}
 }
 
-// 1. CREATE: บันทึก Struct หรือ Document ใดๆ ลง Collection ที่ระบุ
 func (r *mongoGenericRepository[T]) Create(ctx context.Context, collectionName string, entity *T) error {
 	coll := r.db.Collection(collectionName)
 
@@ -43,7 +52,6 @@ func (r *mongoGenericRepository[T]) Create(ctx context.Context, collectionName s
 	return nil
 }
 
-// Implement CreateMany สำหรับบันทึกแบบ List
 func (r *mongoGenericRepository[T]) CreateMany(ctx context.Context, collectionName string, entities []T) error {
 	if len(entities) == 0 {
 		return nil
@@ -68,7 +76,6 @@ func (r *mongoGenericRepository[T]) CreateMany(ctx context.Context, collectionNa
 	return nil
 }
 
-// 2. GET BY ID: ดึงข้อมูลตาม ID ใน Collection ที่ระบุ
 func (r *mongoGenericRepository[T]) GetByID(ctx context.Context, collectionName string, id string) (*T, error) {
 	objID, err := primitive.ObjectIDFromHex(id)
 	if err != nil {
@@ -94,7 +101,6 @@ func (r *mongoGenericRepository[T]) GetByID(ctx context.Context, collectionName 
 	return &result, nil
 }
 
-// 3. FIND: สอบถาม/ดึงข้อมูลแบบไดนามิก (ส่ง Filter อะไรก็ได้) พร้อม Pagination
 func (r *mongoGenericRepository[T]) Find(ctx context.Context, collectionName string, filter interface{}, limit, offset int64) ([]T, int64, error) {
 	coll := r.db.Collection(collectionName)
 
@@ -141,7 +147,6 @@ func (r *mongoGenericRepository[T]) Find(ctx context.Context, collectionName str
 	return results, total, nil
 }
 
-// 4. UPDATE: อัปเดตข้อมูลด้วย Filter ID และใส่ updateData (เช่น bson.M{"$set": ...})
 func (r *mongoGenericRepository[T]) Update(ctx context.Context, collectionName string, id string, updateData interface{}) error {
 	objID, err := primitive.ObjectIDFromHex(id)
 	if err != nil {
@@ -169,7 +174,6 @@ func (r *mongoGenericRepository[T]) Update(ctx context.Context, collectionName s
 	return nil
 }
 
-// 5. DELETE: ลบข้อมูลตาม ID ใน Collection ที่ระบุ
 func (r *mongoGenericRepository[T]) Delete(ctx context.Context, collectionName string, id string) error {
 	objID, err := primitive.ObjectIDFromHex(id)
 	if err != nil {
@@ -196,8 +200,7 @@ func (r *mongoGenericRepository[T]) Delete(ctx context.Context, collectionName s
 	return nil
 }
 
-// Implement BulkUpsert สำหรับ Upsert ข้อมูลทีละหลายรายการด้วย BulkWrite
-func (r *mongoGenericRepository[T]) BulkUpsert(ctx context.Context, collectionName string, models []domain.BulkUpsertModel) error {
+func (r *mongoGenericRepository[T]) BulkUpsert(ctx context.Context, collectionName string, models []domain.BulkUpsert) error {
 	if len(models) == 0 {
 		return nil
 	}

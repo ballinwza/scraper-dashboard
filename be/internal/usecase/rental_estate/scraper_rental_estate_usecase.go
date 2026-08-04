@@ -1,39 +1,16 @@
-package usecase
+package usecase_rental_estate
 
 import (
 	"context"
-	"time"
 
 	"github.com/ballinwza/scraper-dashboard/be/internal/domain"
-	"github.com/ballinwza/scraper-dashboard/be/internal/repository/scraper"
+	"github.com/ballinwza/scraper-dashboard/be/pkg/helper"
 	"github.com/ballinwza/scraper-dashboard/be/pkg/logger"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.uber.org/zap"
 )
 
-const collectionName = "rental_estate"
-
-type IScrapedRentalEstateUsecase interface {
-	UpsertItems(ctx context.Context, targetURL string, startPage, maxPage int) error
-}
-
-type ScrapedRentalEstateUsecase struct {
-	scraperRepo scraper.IDotpropertyScraperRepository
-	mongodbRepo domain.GenericRepository[domain.RealEstateItem]
-}
-
-func NewScraperRentalEstateUsecase(
-	scraperRepo scraper.IDotpropertyScraperRepository,
-	mongodbRepo domain.GenericRepository[domain.RealEstateItem],
-) IScrapedRentalEstateUsecase {
-	return &ScrapedRentalEstateUsecase{
-		scraperRepo: scraperRepo,
-		mongodbRepo: mongodbRepo,
-	}
-}
-
-// Implement UpsertItems
-func (u *ScrapedRentalEstateUsecase) UpsertItems(ctx context.Context, targetURL string, startPage, maxPage int) error {
+func (u *RentalEstateUsecase) ScraperRentalEstate(ctx context.Context, targetURL string, startPage, maxPage int) error {
 	if startPage == 0 {
 		startPage = 1
 	}
@@ -54,8 +31,8 @@ func (u *ScrapedRentalEstateUsecase) UpsertItems(ctx context.Context, targetURL 
 	}
 
 	// Upsert
-	now := time.Now()
-	bulkModels := make([]domain.BulkUpsertModel, 0, len(items))
+	now := helper.NowUTC()
+	bulkModels := make([]domain.BulkUpsert, 0, len(items))
 
 	for _, item := range items {
 		if item.SourceURL == "" {
@@ -73,7 +50,7 @@ func (u *ScrapedRentalEstateUsecase) UpsertItems(ctx context.Context, targetURL 
 			"$set": item,
 		}
 
-		bulkModels = append(bulkModels, domain.BulkUpsertModel{
+		bulkModels = append(bulkModels, domain.BulkUpsert{
 			Filter: filter,
 			Update: update,
 		})

@@ -5,15 +5,15 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/ballinwza/scraper-dashboard/be/internal/usecase"
+	usecase_rental_estate "github.com/ballinwza/scraper-dashboard/be/internal/usecase/rental_estate"
 	"github.com/ballinwza/scraper-dashboard/be/pkg/validator"
 )
 
 type ScraperHandler struct {
-	usecase usecase.IScrapedRentalEstateUsecase
+	usecase usecase_rental_estate.IRentalEstateUsecase
 }
 
-func NewScraperHandler(usecase usecase.IScrapedRentalEstateUsecase) *ScraperHandler {
+func NewScraperHandler(usecase usecase_rental_estate.IRentalEstateUsecase) *ScraperHandler {
 	return &ScraperHandler{
 		usecase: usecase,
 	}
@@ -45,7 +45,7 @@ func (h *ScraperHandler) TriggerScraper(c *gin.Context) {
 		return
 	}
 
-	err := h.usecase.UpsertItems(c.Request.Context(), req.TargetURL, req.StartPage, req.MaxPage)
+	err := h.usecase.ScraperRentalEstate(c.Request.Context(), req.TargetURL, req.StartPage, req.MaxPage)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to start scraper job"})
 		return

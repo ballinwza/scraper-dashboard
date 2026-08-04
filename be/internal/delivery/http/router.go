@@ -26,6 +26,11 @@ func SetupRouter(
 		{
 			scraperGroup.POST("/rental/trigger", scraperHandler.TriggerScraper)
 		}
+
+		// rentalEstateGroup := api.Group("/rental")
+		// {
+		// 	// rentalEstateGroup.
+		// }
 	}
 
 	return r
