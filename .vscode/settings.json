@@ -22,8 +22,8 @@
   },
 
   // ชี้ตำแหน่งไฟล์คอนฟิกไปที่โฟลเดอร์ fe
-  "prettier.configPath": "fe/.prettierrc",
-  "prettier.ignorePath": "fe/.prettierignore",
+  "prettier.configPath": "fe-next/.prettierrc",
+  "prettier.ignorePath": "fe-next/.prettierignore",
 
   // ชี้ตำแหน่ง node_modules ที่ติดตั้ง prettier ไว้
   "prettier.resolveGlobalModules": true
