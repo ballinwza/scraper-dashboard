@@ -1,5 +1,6 @@
-import { getRentalEstateByIdUseCase } from '@/di/container'
-import { useQuery } from '@tanstack/react-query'
+import { container } from '@/di/container'
+import { RentalEstateQueryFilters } from '@/domain/entities/rental_estate'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useRentalEstateStore } from '../stores/rentalEstateStore'
 
 export const useRentalEstateDetail = (id: string) => {
@@ -8,12 +9,23 @@ export const useRentalEstateDetail = (id: string) => {
   )
 
   return useQuery({
-    queryKey: ['rentalEstate', id],
+    queryKey: ['rental-estate', id],
     queryFn: async () => {
-      const data = await getRentalEstateByIdUseCase.execute(id)
+      const data = await container.getRentalEstateByIdUseCase.execute(id)
       setSelectedEstate(data)
       return data
     },
     enabled: !!id,
+  })
+}
+
+export const useRentalEstates = (filters: RentalEstateQueryFilters) => {
+  return useQuery({
+    queryKey: ['rental-estates', filters],
+    queryFn: async () => {
+      const data = await container.getRentalEstatesUseCase.execute(filters)
+      return data
+    },
+    placeholderData: keepPreviousData,
   })
 }

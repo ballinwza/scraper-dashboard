@@ -1,4 +1,4 @@
-import { getRentalEstateByIdUseCase } from '@/di/container'
+import { container } from '@/di/container'
 import RentalEstateId from '@/presentation/clients/RentalEstateId'
 import {
   dehydrate,
@@ -26,10 +26,10 @@ async function RentalEstateDetailData({ id }: { id: string }) {
   const queryClient = new QueryClient()
 
   await queryClient.prefetchQuery({
-    queryKey: ['rentalEstate', id],
+    queryKey: ['rental-estate', id],
     queryFn: async () => {
       await new Promise((resolve) => setTimeout(resolve, 200))
-      return await getRentalEstateByIdUseCase.execute(id)
+      return await container.getRentalEstateByIdUseCase.execute(id)
     },
   })
 
