@@ -14,6 +14,7 @@ import (
 	"github.com/ballinwza/scraper-dashboard/be/internal/repository/mongodb"
 	"github.com/ballinwza/scraper-dashboard/be/internal/repository/scraper"
 	usecase_rental_estate "github.com/ballinwza/scraper-dashboard/be/internal/usecase/rental_estate"
+	usecase_user "github.com/ballinwza/scraper-dashboard/be/internal/usecase/user"
 	"github.com/ballinwza/scraper-dashboard/be/pkg/logger"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -49,36 +50,38 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	// 2. Connect MongoDB
+	// Connect MongoDB
 	client, err := mongo.Connect(ctx, options.Client().ApplyURI(cfg.MongoURI))
 	if err != nil {
 		logger.Fatal("Failed to connect to MongoDB", zap.Error(err))
 	}
 
-	// Ping เพื่อเช็คว่าเชื่อมต่อได้จริงไหม
 	if err := client.Ping(ctx, nil); err != nil {
 		logger.Fatal("MongoDB ping failed", zap.Error(err))
 	}
 
-	// 3. ดึง *mongo.Database ออกมาจาก Client (ตัวแปร db จะเกิดขึ้นที่จุดนี้)
 	db := client.Database("scraper_dashboard")
 
 	// # Dependencies Injection setup
 	mongoRealEstateRepo := mongodb.NewMongoGenericRepository[domain.RentalEstate](db)
+	mongoUserRepo := mongodb.NewMongoGenericRepository[domain.User](db)
 	scraperRealEstateRepo := scraper.NewDotpropertyScraperRepository()
 
 	// Usecases
-	// scraperRentalEstateUsecase := usecase_rental_estate.NewScraperRentalEstateUsecase(scraperRealEstateRepo, mongoRealEstateRepo)
 	rentalEstateUsecase := usecase_rental_estate.NewScraperRentalEstateUsecase(scraperRealEstateRepo, mongoRealEstateRepo)
+	authUsecase := usecase_user.NewAuthUsecase(mongoUserRepo, cfg)
 
 	// Handlers
 	scraperHandler := handler.NewScraperHandler(rentalEstateUsecase)
 	rentalHandler := handler.NewRentalEstateHandler(rentalEstateUsecase)
+	authHandler := handler.NewUserHandler(authUsecase, cfg)
 
 	// # Initialize Router
 	r := http.SetupRouter(
+		cfg.JwtAccessSecret,
 		scraperHandler,
 		rentalHandler,
+		authHandler,
 	)
 
 	serverAddr := fmt.Sprintf(":%s", cfg.ServerPort)

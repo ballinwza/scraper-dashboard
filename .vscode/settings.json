@@ -15,6 +15,10 @@
   "[json]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
+  "[go]": {
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "golang.go"
+  },
 
   // ปิดการจัด Code Action ซ้ำซ้อน และสั่งจัดระเบียบ Import บนไฟล์ .ts / .vue
   "editor.codeActionsOnSave": {

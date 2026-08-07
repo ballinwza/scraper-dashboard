@@ -53,6 +53,60 @@ definitions:
         example: Invalid request payload
         type: string
     type: object
+  handler.loginRequest:
+    properties:
+      password:
+        minLength: 6
+        type: string
+      username:
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  handler.loginResponse:
+    properties:
+      accessToken:
+        type: string
+      refreshToken:
+        type: string
+    type: object
+  handler.refreshResponse:
+    properties:
+      access_token:
+        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        type: string
+      refresh_token:
+        example: d3f78a9c2b4e8f110a1290bc5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f
+        type: string
+    type: object
+  handler.registerRequest:
+    properties:
+      name:
+        type: string
+      password:
+        minLength: 6
+        type: string
+      username:
+        type: string
+    required:
+    - name
+    - password
+    - username
+    type: object
+  handler.registerResponse:
+    properties:
+      id:
+        type: string
+      message:
+        type: string
+      name:
+        type: string
+      role:
+        type: string
+      username:
+        type: string
+    type: object
   handler.rentalEstatePaginatedResponse:
     properties:
       data:
@@ -141,6 +195,104 @@ info:
   title: Scraper & Data Aggregator API
   version: "1.0"
 paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Login with username, password
+      parameters:
+      - description: Login Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.loginRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.loginResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Loging into system
+      tags:
+      - Auth
+  /auth/logout:
+    post:
+      responses: {}
+  /auth/refresh:
+    post:
+      consumes:
+      - application/json
+      description: Receive refresh_token from cookie to refreshing refreshToken in
+        data
+      parameters:
+      - description: 'Cookie: refresh_token=...'
+        in: header
+        name: refresh_token
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Access Token succesfully
+          headers:
+            Set-Cookie:
+              description: refresh_token=...; Path=/; HttpOnly; Secure; SameSite=Strict
+              type: string
+          schema:
+            $ref: '#/definitions/handler.refreshResponse'
+        "400":
+          description: Bad input request
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "401":
+          description: Cookie missing or Token Invalid
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+      security:
+      - CookieAuth: []
+      summary: Refresh all token of user
+      tags:
+      - Auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Register a new user with username, password, and name
+      parameters:
+      - description: Register Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.registerRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.registerResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Register a new user
+      tags:
+      - Auth
   /rental/estate/{id}:
     delete:
       parameters:
@@ -310,5 +462,9 @@ securityDefinitions:
   BearerAuth:
     in: header
     name: Authorization
+    type: apiKey
+  CookieAuth:
+    in: cookie
+    name: refresh_token
     type: apiKey
 swagger: "2.0"

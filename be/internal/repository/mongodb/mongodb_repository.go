@@ -20,6 +20,8 @@ type IMongoDBGenericRepository[T any] interface {
 	CreateMany(ctx context.Context, collectionName string, entities []T) error
 	GetByID(ctx context.Context, collectionName string, id string) (*T, error)
 	Find(ctx context.Context, collectionName string, filter interface{}, limit, offset int64) ([]T, int64, error)
+	FindOneByFilter(ctx context.Context, collectionName string, filter interface{}) (*T, error)
+	FindOneAndUpdate(ctx context.Context, collectionName string, filter interface{}, data interface{}) (*T, error)
 	Update(ctx context.Context, collectionName string, id string, updateData interface{}) error
 	DeleteById(ctx context.Context, collectionName string, id string) error
 	BulkUpsert(ctx context.Context, collectionName string, models []domain.BulkUpsert) error
@@ -148,6 +150,51 @@ func (r *mongoGenericRepository[T]) Find(ctx context.Context, collectionName str
 	return results, total, nil
 }
 
+func (r *mongoGenericRepository[T]) FindOneByFilter(ctx context.Context, collectionName string, filter interface{}) (*T, error) {
+	coll := r.db.Collection(collectionName)
+
+	if filter == nil {
+		filter = bson.M{}
+	}
+
+	var result T
+	err := coll.FindOne(ctx, filter).Decode(&result)
+	if err != nil {
+		logger.Error(
+			"Failed to find document in collection: "+collectionName,
+			zap.Error(err),
+		)
+		return nil, domain.ErrDatabase
+	}
+
+	return &result, nil
+}
+
+func (r *mongoGenericRepository[T]) FindOneAndUpdate(ctx context.Context, collectionName string, filter interface{}, data interface{}) (*T, error) {
+	coll := r.db.Collection(collectionName)
+
+	if filter == nil {
+		filter = bson.M{}
+	}
+
+	if data == nil {
+		data = bson.M{}
+	}
+
+	var result T
+	opts := options.FindOneAndUpdate().SetReturnDocument(options.After)
+	err := coll.FindOneAndUpdate(ctx, filter, data, opts).Decode(&result)
+	if err != nil {
+		logger.Error(
+			"Failed to find document and updating in collection: "+collectionName,
+			zap.Error(err),
+		)
+		return nil, domain.ErrDatabase
+	}
+
+	return &result, nil
+}
+
 func (r *mongoGenericRepository[T]) Update(ctx context.Context, collectionName string, id string, updateData interface{}) error {
 	objID, err := primitive.ObjectIDFromHex(id)
 	if err != nil {
@@ -156,8 +203,10 @@ func (r *mongoGenericRepository[T]) Update(ctx context.Context, collectionName s
 
 	coll := r.db.Collection(collectionName)
 	filter := bson.M{"_id": objID}
-
-	res, err := coll.UpdateOne(ctx, filter, updateData)
+	updating := bson.M{
+		"$set": updateData,
+	}
+	res, err := coll.UpdateOne(ctx, filter, updating)
 	if err != nil {
 
 		logger.Error(
